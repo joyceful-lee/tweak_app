@@ -31,7 +31,7 @@ Repeat for any of the other two accounts you still use. All three source account
 
 ## 3. Install and test the phone app
 
-The Android release output is `build/app/outputs/flutter-apk/app-release.apk`. Install the updated app using your normal process. An older installed version still writes to Supabase and will not sync with the new website.
+The Android release output is `mobile/android/app/build/outputs/apk/release/app-release.apk`. Install the updated app using your normal process. An older installed version still writes to Supabase and will not sync with the new website.
 
 On a physical phone, verify:
 
@@ -43,7 +43,7 @@ On a physical phone, verify:
 
 Do not uninstall a working release merely to get around a signing mismatch. If Android reports a conflicting signature, build with the same signing key as the installed app or follow your normal release/update process.
 
-For **iPhone/iPad**, build and sign the updated Flutter project using Xcode on a Mac. This Windows workspace cannot produce a signed iOS release. Camera/library descriptions and the sign-in URL scheme are already configured; real-device verification is still required.
+For **iPhone/iPad**, build and sign the updated Capacitor project using Xcode on a Mac. This Windows workspace cannot produce a signed iOS release. Camera/library descriptions and the sign-in URL scheme are already configured; real-device verification is still required.
 
 ## 4. Retire Supabase after verification
 

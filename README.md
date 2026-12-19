@@ -1,44 +1,49 @@
 # Tweak
 
-Recipe version control for phone and computer, built with Flutter, Neon PostgreSQL, Neon Auth, and private Vercel Blob photo storage.
+A recipe notebook for web, Android, and iOS. The active app is **React + TypeScript**, built with Vite and packaged for mobile with Capacitor. Website: https://tweak.joyceful-lee.com/.
 
-Website: https://tweak.joyceful-lee.com/ (also available at https://tweak-recipes.vercel.app/).
+## Architecture
 
-## Finish account setup
+- Shared interface and API client: src/.
+- Android project: mobile/android/; iOS project: mobile/ios/.
+- Existing Vercel API: api/ and server/ (JavaScript ES modules).
+- Existing Neon PostgreSQL, Neon Auth, and private Vercel Blob storage are reused. This frontend migration requires **no database migrations or data transfer**.
+- The earlier Flutter source remains in lib/, android/, ios/ and the other platform folders for reference and rollback. It is no longer the active web/mobile build.
 
-See [remaining setup and device checks](docs/REMAINING_SETUP.md). Both website origins are configured in Neon Auth. Existing Supabase passwords do not transfer. Create a new login with the same email or use Google, then use the in-app restoration code flow to recover your imported recipes. Password reset and verification emails require that new account to exist first.
+## Develop and test
 
-The imported data is verified: **20 recipes, 29 versions, 5 notes, 3 owners**. Supabase is retained as a backup. The new app does not use Supabase keys, Auth, database APIs, or Storage.
+Use Node.js 22.12+ and npm. Run npm ci, then npm run build.
 
-## Local development
+For local work, run npm run dev:api (reads ignored .env.local) and npm run dev in separate terminals. Vite proxies /api to the local API on port 8080. Real-account sign-in also requires that exact local origin in Neon Auth. Never put database credentials in VITE_ variables: those are public client configuration.
 
-- Flutter 3.47.6 / Dart 3.13.5 was used for verification.
-- Node.js 22 or newer.
-- Run `flutter pub get` and `npm ci --ignore-scripts`.
-- This checkout is linked to Vercel project `leejoyce21-7656/tweak-recipes` (`prj_ixusWu2yz7JIRjuiM7GX1EJdFJxa`). Pull Development environment variables with `vercel env pull .env.local --yes`. Never print or commit their values.
-- Run `flutter build web --release --no-wasm-dry-run`, then `npm run dev`. Open http://127.0.0.1:8080/ for the website and API on one origin. Add a local origin to Neon Auth only if you need local real-account sign-in.
-- Phone builds use https://tweak-recipes.vercel.app by default. Override with `--dart-define=TWEAK_API_URL=https://your-host` when needed. PostgreSQL credentials never belong in Dart.
+- npm run typecheck
+- npm test — backend/migration tests
+- npm run test:frontend — React workflows and web/native transport tests
+- npm run test:all — both suites
+- npm audit
 
-## Checks and deployment
+For an isolated visual check, npm run build then node scripts/qa/preview.mjs --fixtures. Open http://127.0.0.1:4173/. This read-only synthetic fixture never connects to the database and is excluded from deployment.
 
-```powershell
-npm test
-node --env-file=.env.local scripts/neon/verify-api.mjs
-flutter test
-flutter analyze --no-fatal-infos
-flutter build web --release --no-wasm-dry-run
-flutter build apk --release
-vercel deploy --prod
-```
+## Mobile builds
 
-Vercel builds the Node API in `api/index.mjs` and serves the locally compiled `build/web` folder. Build Flutter before deploying; the remote build does not install Flutter. `.vercelignore` restricts uploads to the web bundle, API, server modules, and package manifests. Local secrets, migration snapshots, source database passwords, and mobile signing material are excluded.
+Run npm run mobile:sync after every frontend change. It rebuilds dist/ and copies the same bundle into both native projects.
 
-## Photos and sign-in
+Android requires JDK 21 and Android SDK 36. Open mobile/android/ in Android Studio, or run its Gradle wrapper with assembleRelease. Version 2.0.0 uses application ID com.tweak.myapp, preserving the earlier Android identity. If android/key.properties exists, the build reuses that local signing configuration; otherwise it uses the same Android debug signing identity as earlier local builds. Store distribution still requires your release signing setup. No keystore or password is committed.
 
-Photos are private, authenticated through the API, and limited to 10 per recipe version and 4 MB each (JPEG, PNG, WebP). Images are resized by the picker when supported. New versions can share existing photos; removing one reference does not delete files used by older versions. Unsaved uploads are cleaned up when possible. JSON exports contain photo references, not image binaries.
+The Android output is mobile/android/app/build/outputs/apk/release/app-release.apk. Install as an update and sign in again; Flutter secure-storage credentials are not copied into the new storage plugin. Your server-side account and recipes remain intact.
 
-Neon's managed auth toolkit handles password, OTP, OAuth, signed cookies, and OAuth verifier processing. Browser sessions use HttpOnly cookies; native sessions use device secure storage. Native Google sign-in returns through a short-lived, one-use, PKCE-bound handoff. Imported-account restoration requires a fresh email sign-in code and revokes older sessions before granting access.
+On a Mac, npm ci, npm run mobile:sync, then npm run mobile:ios. Select your Apple team and build/sign using Xcode. This Windows workspace cannot validate or sign an iOS release. The generated iOS project includes the camera/library usage descriptions and com.tweakapp login URL scheme.
 
-The prior account-delete button only signed users out. It has been removed rather than presenting a misleading permanent-deletion action; account deletion currently requires an administrator in Neon.
+## Deploy
 
-See [migration runbook](docs/NEON_MIGRATION.md) for snapshots, verification, and rollback notes. Legacy Supabase configuration files are retained only for rollback and are not imported by the app.
+Vercel builds with npm run build and serves dist/. The existing Node API and production credentials stay connected. Only the frontend source, public assets, API/server modules, and package manifests are uploaded; mobile signing material, environment files, migration snapshots, and QA fixtures are excluded.
+
+Use vercel deploy --prod --skip-domain, check the staged deployment, then promote it. Both https://tweak.joyceful-lee.com and https://tweak-recipes.vercel.app stay supported.
+
+## Features and security
+
+Recipes include ordered ingredients/directions, version creation and editing, best versions, status/tag filtering, side-by-side version comparisons, and private photos. Notebook notes support editing and tags. Export individual recipes as text/PDF and the collection as JSON; JSON contains photo references rather than image binaries.
+
+Web sessions use HttpOnly cookies. Mobile sessions and pending OAuth verifiers use secure device storage; native HTTP calls keep credentials out of URLs. Google returns through the existing one-use, PKCE-bound handoff. Photo uploads support camera and gallery, up to 10 photos per version and 4 MB per JPEG/PNG/WebP. Unsaved uploads are cleaned up when possible.
+
+Before release on physical devices, verify camera/gallery permissions, Google return links, secure session persistence, email delivery, sharing/PDF export, sign-out, and cross-device sync. No physical device was attached during this workspace build. For imported-account setup and the earlier data migration, see docs/REMAINING_SETUP.md and docs/NEON_MIGRATION.md.

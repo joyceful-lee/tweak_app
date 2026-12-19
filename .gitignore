@@ -59,3 +59,13 @@ node_modules/
 *.jks
 *.keystore
 android/key.properties
+dist/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/capacitor-cordova-android-plugins/
+mobile/android/app/src/main/assets/public/
+mobile/ios/App/App/public/
+mobile/ios/App/Pods/
+mobile/ios/App/build/

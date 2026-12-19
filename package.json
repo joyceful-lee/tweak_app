@@ -1,5 +1,5 @@
 {
-  "name": "tweak-migration-tools",
+  "name": "tweak",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,13 +13,50 @@
     "db:audit": "node --env-file=.env.local scripts/neon/audit-snapshot.mjs",
     "db:export:supabase": "node --env-file=.env.local --env-file=.env.migration.local scripts/neon/export-supabase.mjs",
     "db:import:supabase": "node --env-file=.env.local scripts/neon/import-supabase.mjs",
-    "dev": "node --env-file=.env.local server/dev.mjs",
-    "db:verify-api": "node --env-file=.env.local scripts/neon/verify-api.mjs"
+    "dev": "vite --host 127.0.0.1",
+    "db:verify-api": "node --env-file=.env.local scripts/neon/verify-api.mjs",
+    "dev:api": "node --env-file=.env.local server/dev.mjs",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "mobile:sync": "npm run build && cap sync",
+    "mobile:android": "cap open android",
+    "mobile:ios": "cap open ios",
+    "test:frontend": "vitest run",
+    "test:all": "npm test && npm run test:frontend"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/camera": "8.2.8",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/share": "8.0.3",
     "@neon/auth": "0.8.2",
     "@vercel/blob": "2.4.0",
     "@vercel/functions": "^3.11.3",
-    "pg": "^8.16.3"
+    "core-js": "3.52.0",
+    "jspdf": "4.2.1",
+    "pg": "^8.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "4.7.0",
+    "jsdom": "26.1.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.1"
   }
 }

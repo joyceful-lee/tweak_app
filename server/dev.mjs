@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import handler from '../api/index.mjs';
 
-const root=resolve('build/web');
+const root=resolve('dist');
 const types={'.html':'text/html','.js':'application/javascript','.json':'application/json','.wasm':'application/wasm',
   '.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf','.otf':'font/otf','.bin':'application/octet-stream'};
 http.createServer(async(req,res)=>{
