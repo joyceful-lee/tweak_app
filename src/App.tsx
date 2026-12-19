@@ -12,6 +12,7 @@ import { Recipes } from "./components/Recipes";
 import { Notebook } from "./components/Notebook";
 import { Settings } from "./components/Settings";
 import { ErrorNotice } from "./components/UI";
+import { MaterialIcon } from "./components/MaterialIcon";
 export default function App() {
   const [user, setUser] = useState<User | null>(null),
     [loading, setLoading] = useState(true),
@@ -138,7 +139,9 @@ export default function App() {
               onClick={() => setTab(item)}
               aria-current={tab === item ? "page" : undefined}
             >
-              <span aria-hidden="true">{item === "recipes" ? "♧" : "▤"}</span>
+              <span aria-hidden="true">
+                {item === "recipes" ? <MaterialIcon name="menu_book" /> : "▤"}
+              </span>
               {item === "recipes" ? "Recipes" : "Notebook"}
             </button>
           ))}

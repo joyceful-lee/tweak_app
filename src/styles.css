@@ -1019,3 +1019,7 @@ input[type="range"] {
 }
 
 .recipe-cover { height:auto; aspect-ratio:1.8; }
+
+.material-icon { display:inline-block; vertical-align:middle; flex-shrink:0; }
+.recipe-placeholder { display:grid; place-items:center; width:100%; height:100%; }
+.recipe-placeholder .material-icon { width:0.9em; height:0.9em; }

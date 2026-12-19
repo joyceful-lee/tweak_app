@@ -6,6 +6,8 @@ import { ConfirmButton, ErrorNotice, Modal } from "./UI";
 import { RecipeEditor } from "./RecipeEditor";
 import { Photo } from "./Photos";
 import { exportPdf, recipeText, saveFile } from "../exports";
+import { recipeIcon } from "../recipe-icon";
+import { MaterialIcon } from "./MaterialIcon";
 export function Recipes({
   dishes,
   refresh,
@@ -75,7 +77,9 @@ export function Recipes({
                     position={d.best.photo_positions?.[d.best.photo_paths[0]]}
                   />
                 ) : (
-                  <span aria-hidden="true">♧</span>
+                  <span className="recipe-placeholder" aria-hidden="true">
+                    <MaterialIcon name={recipeIcon(d)} />
+                  </span>
                 )}
                 <span className="status-badge">
                   {statusNames[d.status] || d.status}
@@ -103,7 +107,9 @@ export function Recipes({
         </div>
       ) : (
         <div className="empty">
-          <span aria-hidden="true">♧</span>
+          <span aria-hidden="true">
+            <MaterialIcon name="restaurant" />
+          </span>
           <h2>{dishes.length ? "No recipes match" : "No recipes yet"}</h2>
           <p>
             {dishes.length
