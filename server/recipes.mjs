@@ -35,13 +35,13 @@ export async function recipeOperation(db, user, method, path, body = {}) {
   if (path === 'account/claim' && method === 'POST') return claimOwner(db, user);
   if (path === 'dishes' && method === 'GET') {
     return (await db.query(`select d.id,d.name,d.description,d.status,d.best_version,d.created_at,
-      case when v.id is null then null else to_jsonb(v)-'legacy_payload' end as best
+      case when v.id is null then null else ((to_jsonb(v)-'legacy_payload') || jsonb_build_object('photo_positions',coalesce(v.legacy_payload->'tweak_photo_positions','{}'::jsonb))) end as best
       from public.dishes d left join public.dish_versions v on v.id=d.best_version
       where d.user_id=any($1::uuid[]) order by d.created_at desc`, [owner.ids])).rows;
   }
   if (path === 'dishes/export' && method === 'GET') {
     return (await db.query(`select d.id,d.name,d.description,d.status,d.best_version,d.created_at,
-      coalesce((select jsonb_agg(to_jsonb(v)-'legacy_payload' order by v.version_number)
+      coalesce((select jsonb_agg(((to_jsonb(v)-'legacy_payload') || jsonb_build_object('photo_positions',coalesce(v.legacy_payload->'tweak_photo_positions','{}'::jsonb))) order by v.version_number)
       from public.dish_versions v where v.dish_id=d.id),'[]') as dish_versions
       from public.dishes d where d.user_id=any($1::uuid[]) order by d.created_at desc`, [owner.ids])).rows;
   }
@@ -51,8 +51,8 @@ export async function recipeOperation(db, user, method, path, body = {}) {
     const version=versionBody(body); await validatePhotos(db,version.photo_paths,owner);
     const { rows: [dish] } = await db.query(`insert into public.dishes(user_id,name,description,status)
       values($1,$2,$3,$4) returning id`, [owner.primary,name,description,state]);
-    await db.query(`insert into public.dish_versions(dish_id,version_number,ingredients,directions,notes,tags,status,photo_paths)
-      values($1,1,$2,$3,$4,$5,$6,$7)`, [dish.id,version.ingredients,version.directions,version.notes,version.tags,state,version.photo_paths]);
+    await db.query(`insert into public.dish_versions(dish_id,version_number,ingredients,directions,notes,tags,status,photo_paths,legacy_payload)
+      values($1,1,$2,$3,$4,$5,$6,$7,jsonb_build_object('tweak_photo_positions',$8::jsonb))`, [dish.id,version.ingredients,version.directions,version.notes,version.tags,state,version.photo_paths,JSON.stringify(version.photo_positions ?? {})]);
     return dish;
   }
   const dishMatch=path.match(/^dishes\/([^/]+)(?:\/(versions|best))?$/);
@@ -67,18 +67,18 @@ export async function recipeOperation(db, user, method, path, body = {}) {
       await db.query('delete from public.dishes where id=$1',[dish.id]);return {deleted:true};
     }
     if (section === 'versions' && method === 'GET') {
-      return (await db.query("select to_jsonb(v)-'legacy_payload' as version from public.dish_versions v where dish_id=$1 order by version_number",[dish.id])).rows.map(row=>row.version);
+      return (await db.query("select ((to_jsonb(v)-'legacy_payload') || jsonb_build_object('photo_positions',coalesce(v.legacy_payload->'tweak_photo_positions','{}'::jsonb))) as version from public.dish_versions v where dish_id=$1 order by version_number",[dish.id])).rows.map(row=>row.version);
     }
     if (section === 'versions' && method === 'POST') {
       const base=await db.query('select 1 from public.dish_versions where id=$1 and dish_id=$2',[uuid(body.base_version_id),dish.id]);
       if (!base.rowCount) throw new ApiError(404,'Base version not found.');
       const version=versionBody(body);await validatePhotos(db,version.photo_paths,owner);
       const { rows:[created] }=await db.query(`insert into public.dish_versions
-        (dish_id,version_number,ingredients,directions,notes,tags,status,photo_paths)
-        select $1,coalesce(max(version_number),0)+1,$2,$3,$4,$5,$6,$7
+        (dish_id,version_number,ingredients,directions,notes,tags,status,photo_paths,legacy_payload)
+        select $1,coalesce(max(version_number),0)+1,$2,$3,$4,$5,$6,$7,jsonb_build_object('tweak_photo_positions',$8::jsonb)
         from public.dish_versions where dish_id=$1 returning *`,
-        [dish.id,version.ingredients,version.directions,version.notes,version.tags,dish.status,version.photo_paths]);
-      delete created.legacy_payload;return created;
+        [dish.id,version.ingredients,version.directions,version.notes,version.tags,dish.status,version.photo_paths,JSON.stringify(version.photo_positions ?? {})]);
+      created.photo_positions=created.legacy_payload?.tweak_photo_positions ?? {};delete created.legacy_payload;return created;
     }
     if (section === 'best' && method === 'PATCH') {
       const version=await db.query('select 1 from public.dish_versions where id=$1 and dish_id=$2',[uuid(body.version_id),dish.id]);
@@ -95,8 +95,8 @@ export async function recipeOperation(db, user, method, path, body = {}) {
     await dishForUpdate(db,rows[0].dish_id,owner);
     if (method === 'PATCH') {
       const version=versionBody(body);await validatePhotos(db,version.photo_paths,owner);
-      await db.query('update public.dish_versions set ingredients=$1,directions=$2,notes=$3,tags=$4,photo_paths=$5 where id=$6',
-        [version.ingredients,version.directions,version.notes,version.tags,version.photo_paths,id]);return {saved:true};
+      await db.query(`update public.dish_versions set ingredients=$1,directions=$2,notes=$3,tags=$4,photo_paths=$5,legacy_payload=case when $7::jsonb is null then legacy_payload else jsonb_set(coalesce(legacy_payload,'{}'::jsonb),'{tweak_photo_positions}',$7::jsonb) end where id=$6`,
+        [version.ingredients,version.directions,version.notes,version.tags,version.photo_paths,id,version.photo_positions === undefined ? null : JSON.stringify(version.photo_positions)]);return {saved:true};
     }
     if (method === 'DELETE') {
       await db.query('update public.dishes set best_version=null where best_version=$1',[id]);

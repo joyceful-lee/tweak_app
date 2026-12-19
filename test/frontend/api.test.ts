@@ -2,13 +2,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { api, currentUser, sessionListener, uploadPhoto } from "../../src/api";
 afterEach(() => sessionListener(() => {})());
 it("an unauthenticated session completes once without recursively refreshing itself", async () => {
-  const fetcher = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(JSON.stringify({ message: "Please sign in." }), {
-        status: 401,
-      }),
-    );
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ message: "Please sign in." }), {
+      status: 401,
+    }),
+  );
   vi.stubGlobal("fetch", fetcher);
   const changed = vi.fn();
   const stop = sessionListener(changed);
@@ -20,13 +18,11 @@ it("an unauthenticated session completes once without recursively refreshing its
 it("a protected request reports expiration and triggers one session refresh", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ message: "Please sign in." }), {
-          status: 401,
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: "Please sign in." }), {
+        status: 401,
+      }),
+    ),
   );
   const changed = vi.fn();
   const stop = sessionListener(changed);

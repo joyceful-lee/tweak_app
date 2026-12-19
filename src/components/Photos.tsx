@@ -1,8 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { errorMessage, native, photoSource, uploadPhoto } from "../api";
-import { ErrorNotice } from "./UI";
-export function Photo({ id, linked = true }: { id: string; linked?: boolean }) {
+import { ErrorNotice, Modal } from "./UI";
+import type { PhotoPosition, PhotoPositions } from "../types";
+import { centered, dragPosition } from "../photo-position";
+export function Photo({
+  id,
+  linked = true,
+  position = centered,
+}: {
+  id: string;
+  linked?: boolean;
+  position?: PhotoPosition;
+}) {
   const [source, setSource] = useState(""),
     [error, setError] = useState(false);
   useEffect(() => {
@@ -27,6 +37,7 @@ export function Photo({ id, linked = true }: { id: string; linked?: boolean }) {
           src={source}
           alt="Recipe photo"
           loading="lazy"
+          style={{ objectPosition: `${position.x}% ${position.y}%` }}
           onError={() => setError(true)}
         />
       </a>
@@ -35,6 +46,7 @@ export function Photo({ id, linked = true }: { id: string; linked?: boolean }) {
         src={source}
         alt="Recipe photo"
         loading="lazy"
+        style={{ objectPosition: `${position.x}% ${position.y}%` }}
         onError={() => setError(true)}
       />
     )
@@ -47,14 +59,19 @@ export function Photos({
   onChange,
   onUploaded,
   onBusyChange,
+  positions,
+  onPositionsChange,
 }: {
   paths: string[];
   onChange: (paths: string[]) => void;
   onUploaded: (id: string) => void;
   onBusyChange: (busy: boolean) => void;
+  positions: PhotoPositions;
+  onPositionsChange: (positions: PhotoPositions) => void;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [adjusting, setAdjusting] = useState<string | null>(null);
   async function upload(file: Blob) {
     setError("");
     setBusy(true);
@@ -149,22 +166,176 @@ export function Photos({
       <ErrorNotice message={error} />
       <div className="photos">
         {paths.map((id) => (
-          <div className="photo" key={id}>
-            <Photo id={id} />
+          <div className="photo-editor-item" key={id}>
+            <div className="photo">
+              <Photo id={id} position={positions[id]} />
+              <button
+                type="button"
+                className="remove-photo"
+                aria-label="Remove photo from this version"
+                onClick={() => onChange(paths.filter((path) => path !== id))}
+              >
+                ×
+              </button>
+            </div>
             <button
               type="button"
-              className="remove-photo"
-              aria-label="Remove photo from this version"
-              onClick={() => onChange(paths.filter((path) => path !== id))}
+              className="adjust-photo"
+              disabled={busy}
+              onClick={() => setAdjusting(id)}
             >
-              ×
+              Adjust framing
             </button>
           </div>
         ))}
       </div>
       <p className="hint">
-        JPEG, PNG or WebP · up to 4 MB each. Photos remain private.
+        You can add JPEG, PNG, or WebP photos up to 4 MB each. Only your account
+        can access them.
       </p>
+      {adjusting && (
+        <PhotoFraming
+          id={adjusting}
+          initial={positions[adjusting] || centered}
+          onClose={() => setAdjusting(null)}
+          onApply={(position) => {
+            onPositionsChange({ ...positions, [adjusting]: position });
+            setAdjusting(null);
+          }}
+        />
+      )}
     </section>
+  );
+}
+function PhotoFraming({
+  id,
+  initial,
+  onClose,
+  onApply,
+}: {
+  id: string;
+  initial: PhotoPosition;
+  onClose: () => void;
+  onApply: (position: PhotoPosition) => void;
+}) {
+  const [position, setPosition] = useState(initial),
+    [source, setSource] = useState(""),
+    [error, setError] = useState("");
+  const image = useRef<HTMLImageElement>(null);
+  const drag = useRef<{ x: number; y: number; position: PhotoPosition } | null>(
+    null,
+  );
+  useEffect(() => {
+    let alive = true;
+    void photoSource(id)
+      .then((value) => {
+        if (alive) setSource(value);
+      })
+      .catch((e) => {
+        if (alive) setError(errorMessage(e));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  return (
+    <Modal title="Adjust photo framing" onClose={onClose}>
+      <p>
+        Drag the photo or use the sliders to choose what appears in cropped
+        previews.
+      </p>
+      <ErrorNotice message={error} />
+      <div
+        className="crop-stage"
+        onPointerDown={(event) => {
+          if (!image.current?.naturalWidth) return;
+          event.preventDefault();
+          drag.current = { x: event.clientX, y: event.clientY, position };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (!drag.current || !image.current) return;
+          const frame = event.currentTarget.getBoundingClientRect();
+          setPosition(
+            dragPosition(
+              drag.current.position,
+              {
+                x: event.clientX - drag.current.x,
+                y: event.clientY - drag.current.y,
+              },
+              {
+                width: image.current.naturalWidth,
+                height: image.current.naturalHeight,
+              },
+              frame,
+            ),
+          );
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+      >
+        {source ? (
+          <img
+            ref={image}
+            draggable={false}
+            src={source}
+            alt="Preview of the cropped recipe photo"
+            style={{ objectPosition: `${position.x}% ${position.y}%` }}
+          />
+        ) : (
+          <span>Loading photo…</span>
+        )}
+      </div>
+      <label>
+        Horizontal position
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          value={position.x}
+          onChange={(event) =>
+            setPosition({ ...position, x: Number(event.target.value) })
+          }
+        />
+      </label>
+      <label>
+        Vertical position
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          value={position.y}
+          onChange={(event) =>
+            setPosition({ ...position, y: Number(event.target.value) })
+          }
+        />
+      </label>
+      <p className="hint">
+        The original image is preserved. Your framing is saved when you save the
+        recipe version.
+      </p>
+      <div className="actions modal-actions">
+        <button type="button" onClick={() => setPosition({ ...centered })}>
+          Center photo
+        </button>
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={!source || !!error}
+          onClick={() => onApply(position)}
+        >
+          Use this framing
+        </button>
+      </div>
+    </Modal>
   );
 }

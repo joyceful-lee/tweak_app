@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api, errorMessage } from "../api";
-import type { Dish, RecipeBody, Version } from "../types";
+import type { Dish, PhotoPositions, RecipeBody, Version } from "../types";
 import { ErrorNotice, Modal } from "./UI";
 import { Photos } from "./Photos";
 export function OrderedLines({
@@ -90,6 +90,9 @@ export function RecipeEditor({
     [notes, setNotes] = useState(version?.notes || ""),
     [tags, setTags] = useState(version?.tags.join(", ") || ""),
     [paths, setPaths] = useState(version?.photo_paths || []),
+    [positions, setPositions] = useState<PhotoPositions>(
+      version?.photo_positions || {},
+    ),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
     [error, setError] = useState("");
@@ -119,6 +122,9 @@ export function RecipeEditor({
           .map((s) => s.trim())
           .filter(Boolean),
         photo_paths: paths,
+        photo_positions: Object.fromEntries(
+          paths.filter((id) => positions[id]).map((id) => [id, positions[id]]),
+        ),
       };
       if (!body.ingredients.length || !body.directions.length)
         throw new Error("Add at least one ingredient and one direction.");
@@ -152,7 +158,7 @@ export function RecipeEditor({
         !dish
           ? "New recipe"
           : fork
-            ? "Try a new version"
+            ? "Create a new version"
             : `Edit version ${version?.version_number}`
       }
       onClose={close}
@@ -199,7 +205,7 @@ export function RecipeEditor({
             rows={4}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="What worked? What would you tweak next time?"
+            placeholder="Describe the results and any changes you want to try."
           />
         </label>
         <Photos
@@ -207,6 +213,8 @@ export function RecipeEditor({
           onChange={setPaths}
           onUploaded={(id) => uploaded.current.push(id)}
           onBusyChange={setUploading}
+          positions={positions}
+          onPositionsChange={setPositions}
         />
         <ErrorNotice message={error} />
         <div className="actions modal-actions">

@@ -44,15 +44,13 @@ export function Settings({
       });
       setPassword("");
       setOldPassword("");
-    }, "Password changed. Other sessions have been signed out.");
+    }, "Your password has been changed, and your other sessions have been signed out.");
   }
   return (
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">MAKE YOURSELF AT HOME</span>
           <h1>Settings</h1>
-          <p className="muted">Your account and your collection.</p>
         </div>
       </div>
       <ErrorNotice message={error} />
@@ -75,7 +73,7 @@ export function Settings({
               </h3>
               <p>
                 {account?.restoreAvailable
-                  ? "Confirm your previous email to bring your imported recipes into this account. Restoring signs out other devices."
+                  ? "Confirm your previous email address to restore your imported recipes and sign out your other devices."
                   : "Request a code, then enter it below."}
               </p>
               <button
@@ -88,7 +86,7 @@ export function Settings({
                         ? "sign-in"
                         : "email-verification",
                     });
-                  }, "Code requested. Check your email, including spam.")
+                  }, "Check your inbox or spam folder for the code you requested.")
                 }
               >
                 Send code
@@ -204,7 +202,7 @@ export function Settings({
           </form>
         </section>
         <section className="panel">
-          <h2>Your data, to go</h2>
+          <h2>Export your data</h2>
           <p>
             Download all recipes, versions, and notebook notes as JSON. Photo
             references are included; image files are stored separately.

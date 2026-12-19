@@ -20,11 +20,7 @@ export function Notebook({
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">THOUGHTS FROM THE KITCHEN</span>
-          <h1>Your notebook</h1>
-          <p className="muted">
-            Ideas, substitutions, and small discoveries worth keeping.
-          </p>
+          <h1>Notebook</h1>
         </div>
         <button className="primary" onClick={() => setEditing(true)}>
           + New note
@@ -61,10 +57,10 @@ export function Notebook({
       </div>
       {!filtered.length && (
         <div className="empty">
-          <h2>
-            {notes.length ? "No matching notes" : "Make room for a good idea"}
-          </h2>
-          <p>Your kitchen notes will live here.</p>
+          <h2>{notes.length ? "No matching notes" : "No notes yet"}</h2>
+          <p>
+            Create a note to keep track of recipe ideas or cooking observations.
+          </p>
         </div>
       )}
       {editing && (

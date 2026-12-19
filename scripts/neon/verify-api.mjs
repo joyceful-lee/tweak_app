@@ -31,6 +31,26 @@ try {
   assert.equal(next.version_number,2);
   await recipeOperation(db,user,'PATCH',`dishes/${created.id}/best`,{version_id:next.id});
   await recipeOperation(db,user,'PATCH',`versions/${next.id}`,{...body,notes:'Updated'});
+  const photoId=randomUUID();
+  await db.query('insert into public.recipe_photos(id,user_id,blob_path,content_type,byte_size) values($1,$2,$3,$4,$5)',[photoId,eligible.legacy_user_id,'https://example.invalid/synthetic-framing-test','image/jpeg',4]);
+  await db.query("update public.dish_versions set legacy_payload=jsonb_build_object('preserved_source_field','keep') where id=$1",[next.id]);
+  const positions={[photoId]:{x:25,y:80}};
+  await recipeOperation(db,user,'PATCH',`versions/${next.id}`,{...body,photo_paths:[photoId],photo_positions:positions});
+  assert.deepEqual((await recipeOperation(db,user,'GET',`dishes/${created.id}/versions`)).find(v=>v.id===next.id).photo_positions,positions);
+  assert.deepEqual((await recipeOperation(db,user,'GET','dishes')).find(d=>d.id===created.id).best.photo_positions,positions);
+  assert.deepEqual((await recipeOperation(db,user,'GET','dishes/export')).find(d=>d.id===created.id).dish_versions.find(v=>v.id===next.id).photo_positions,positions);
+  await recipeOperation(db,user,'PATCH',`versions/${next.id}`,{...body,photo_paths:[photoId]});
+  const {rows:[stored]}=await db.query('select legacy_payload from public.dish_versions where id=$1',[next.id]);
+  assert.equal(stored.legacy_payload.preserved_source_field,'keep');
+  assert.deepEqual(stored.legacy_payload.tweak_photo_positions,positions);
+  const forkPositions={[photoId]:{x:70,y:10}};
+  const framedFork=await recipeOperation(db,user,'POST',`dishes/${created.id}/versions`,{...body,base_version_id:next.id,photo_paths:[photoId],photo_positions:forkPositions});
+  assert.deepEqual(framedFork.photo_positions,forkPositions);
+  const framedVersions=await recipeOperation(db,user,'GET',`dishes/${created.id}/versions`);
+  assert.deepEqual(framedVersions.find(v=>v.id===next.id).photo_positions,positions);
+  assert.deepEqual(framedVersions.find(v=>v.id===framedFork.id).photo_positions,forkPositions);
+  await recipeOperation(db,user,'DELETE',`versions/${framedFork.id}`);
+  await assert.rejects(()=>recipeOperation(db,fake,'PATCH',`versions/${next.id}`,{...body,photo_paths:[photoId],photo_positions:positions}),{status:404});
   await recipeOperation(db,user,'DELETE',`versions/${next.id}`);
   assert.equal((await recipeOperation(db,user,'GET',`dishes/${created.id}`)).best_version,null);
   await recipeOperation(db,user,'DELETE',`dishes/${created.id}`);
@@ -40,6 +60,6 @@ try {
   await recipeOperation(db,user,'DELETE',`notes/${note.id}`);
   await db.query('rollback');
   console.log(JSON.stringify({cross_account_access_denied:true,verified_restoration:true,
-    recipe_crud:true,version_crud:true,note_crud:true,all_test_changes_rolled_back:true},null,2));
+    recipe_crud:true,version_crud:true,note_crud:true,photo_framing_persisted:true,old_clients_preserve_framing:true,all_test_changes_rolled_back:true},null,2));
 }catch(error){if(db)await db.query('rollback').catch(()=>{});reportError(error);}
 finally{await db?.end();}

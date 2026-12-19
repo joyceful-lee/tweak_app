@@ -28,11 +28,7 @@ export function Recipes({
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">A LITTLE BETTER, EVERY TIME</span>
-          <h1>Your recipes</h1>
-          <p className="muted">
-            The keepers, the experiments, and everything in between.
-          </p>
+          <h1>Recipes</h1>
         </div>
         <button className="primary" onClick={() => setCreating(true)}>
           + New recipe
@@ -73,7 +69,11 @@ export function Recipes({
                 className={`recipe-cover ${d.best?.photo_paths?.length ? "has-photo" : ""}`}
               >
                 {d.best?.photo_paths?.length ? (
-                  <Photo id={d.best.photo_paths[0]} linked={false} />
+                  <Photo
+                    id={d.best.photo_paths[0]}
+                    linked={false}
+                    position={d.best.photo_positions?.[d.best.photo_paths[0]]}
+                  />
                 ) : (
                   <span aria-hidden="true">♧</span>
                 )}
@@ -83,10 +83,7 @@ export function Recipes({
               </div>
               <div className="recipe-card-body">
                 <h2>{d.name}</h2>
-                <p>
-                  {d.description ||
-                    "A recipe waiting for its next little tweak."}
-                </p>
+                {d.description && <p>{d.description}</p>}
                 <div className="tags">
                   {d.best?.tags.slice(0, 3).map((t) => (
                     <span key={t}>{t}</span>
@@ -96,7 +93,7 @@ export function Recipes({
                   <span>
                     {d.best
                       ? `★ Best: version ${d.best.version_number}`
-                      : "Choose your favorite version"}
+                      : "No best version selected"}
                   </span>
                   <span aria-hidden="true">↗</span>
                 </footer>
@@ -107,11 +104,7 @@ export function Recipes({
       ) : (
         <div className="empty">
           <span aria-hidden="true">♧</span>
-          <h2>
-            {dishes.length
-              ? "No recipes match"
-              : "A fresh page for your kitchen"}
-          </h2>
+          <h2>{dishes.length ? "No recipes match" : "No recipes yet"}</h2>
           <p>
             {dishes.length
               ? "Try another search or filter."
@@ -299,7 +292,7 @@ function RecipeDetail({
           <div className="photos">
             {version.photo_paths.map((id) => (
               <div className="photo" key={id}>
-                <Photo id={id} />
+                <Photo id={id} position={version.photo_positions?.[id]} />
               </div>
             ))}
           </div>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { checkOrigin, requestOrigin, oauthDestination, seal, unseal, digest, sameDigest, nativeRequest, proveRestoration } from '../../server/auth.mjs';
-import { uuid, versionBody, imageType } from '../../server/validation.mjs';
+import { uuid, versionBody, imageType, photoPositions } from '../../server/validation.mjs';
 import { handle } from '../../server/app.mjs';
 
 test('rejects cross-origin mutation and missing web origin',()=>{
@@ -83,4 +83,11 @@ test('health reveals no private configuration and unknown origins are rejected',
   assert.deepEqual(await result.json(),{ok:true,backend:'neon',photos:'private',version:2});
   const rejected=await handle(new Request('https://tweak-recipes.vercel.app/api/health',{headers:{origin:'https://attacker.invalid'}}));
   assert.equal(rejected.status,403);
+});
+test('photo framing accepts bounded positions only for the version’s attached photos',()=>{
+  const id='11111111-1111-4111-8111-111111111111';
+  assert.deepEqual(photoPositions({[id]:{x:12.5,y:100}},[id]),{[id]:{x:12.5,y:100}});
+  assert.equal(photoPositions(undefined,[id]),undefined);
+  for(const value of [{[id]:{x:-1,y:50}},{[id]:{x:50,y:101}},{[id]:{x:NaN,y:50}},{[id]:{x:'25',y:50}},[],null])assert.throws(()=>photoPositions(value,[id]));
+  assert.throws(()=>photoPositions({[id]:{x:50,y:50}},[]));
 });

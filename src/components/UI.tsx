@@ -27,6 +27,7 @@ export function Modal({
       <header>
         <h2 id={titleId}>{title}</h2>
         <button
+          type="button"
           className="icon-button"
           onClick={onClose}
           aria-label="Close dialog"

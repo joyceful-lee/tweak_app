@@ -4,10 +4,11 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 if(!process.argv.includes('--fixtures'))throw new Error('Pass --fixtures to run isolated browser QA.');
 const root=resolve('dist');
-const version={id:'22222222-2222-4222-8222-222222222222',dish_id:'11111111-1111-4111-8111-111111111111',version_number:1,ingredients:['2 cups flour','1 tsp salt','1 cup warm water'],directions:['Mix the dough and knead until smooth.','Let rise for an hour, then bake until golden.'],notes:'Try a little rosemary next time.',tags:['bread','weekend'],photo_paths:[],status:'in_testing',created_at:'2026-01-01T12:00:00Z'};
+const version={id:'22222222-2222-4222-8222-222222222222',dish_id:'11111111-1111-4111-8111-111111111111',version_number:1,ingredients:['2 cups flour','1 tsp salt','1 cup warm water'],directions:['Mix the dough and knead until smooth.','Let rise for an hour, then bake until golden.'],notes:'Try a little rosemary next time.',tags:['bread','weekend'],photo_paths:['44444444-4444-4444-8444-444444444444'],photo_positions:{'44444444-4444-4444-8444-444444444444':{x:50,y:50}},status:'in_testing',created_at:'2026-01-01T12:00:00Z'};
 const dishes=[{id:version.dish_id,name:'Sunday bread',description:'A simple loaf worth slowing down for.',status:'in_testing',best_version:version.id,best:version,created_at:version.created_at}];
 http.createServer(async(req,res)=>{try{
   const path=new URL(req.url,'http://localhost').pathname;
+  if(path==='/api/photos/44444444-4444-4444-8444-444444444444'){res.setHeader('content-type','image/jpeg');res.end(await readFile('public/assets/login-bg.jpg'));return;}
   if(path.startsWith('/api/')){
     let data;
     if(path==='/api/session')data={user:{id:'33333333-3333-4333-8333-333333333333',email:'kitchen@example.invalid',emailVerified:true}};

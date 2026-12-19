@@ -100,7 +100,7 @@ export default function App() {
     return (
       <main className="loading">
         <span className="wordmark">Tweak</span>
-        <p role="status">Opening your notebook…</p>
+        <p role="status">Loading your recipes…</p>
       </main>
     );
   if (!user)
@@ -130,41 +130,36 @@ export default function App() {
         >
           Tweak
         </a>
-        <p className="sidebar-caption">
-          A recipe notebook
-          <br />
-          for the way you cook.
-        </p>
         <nav aria-label="Main navigation">
-          {(["recipes", "notebook", "settings"] as const).map((item) => (
+          {(["recipes", "notebook"] as const).map((item) => (
             <button
               className={tab === item ? "active" : ""}
               key={item}
               onClick={() => setTab(item)}
               aria-current={tab === item ? "page" : undefined}
             >
-              <span aria-hidden="true">
-                {item === "recipes" ? "♧" : item === "notebook" ? "▤" : "⚙"}
-              </span>
-              {item === "recipes"
-                ? "Recipes"
-                : item === "notebook"
-                  ? "Notebook"
-                  : "Settings"}
+              <span aria-hidden="true">{item === "recipes" ? "♧" : "▤"}</span>
+              {item === "recipes" ? "Recipes" : "Notebook"}
             </button>
           ))}
         </nav>
-        <footer>
+        <button
+          className={`account-control ${tab === "settings" ? "active" : ""}`}
+          onClick={() => setTab("settings")}
+          aria-label="Open account settings"
+          aria-pressed={tab === "settings"}
+          title={user.email}
+        >
           <span className="user-avatar">{user.email?.[0]?.toUpperCase()}</span>
-          <div>
-            <strong>Your kitchen</strong>
+          <span className="account-details">
+            <strong>Account</strong>
             <small>{user.email}</small>
-          </div>
-        </footer>
+          </span>
+          <span className="account-mobile-label">Account</span>
+        </button>
       </aside>
       <main className="workspace">
         <div className="workspace-top">
-          <span>GOOD THINGS TAKE A FEW TRIES.</span>
           <button
             className="text-button"
             disabled={dataLoading}

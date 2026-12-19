@@ -42,6 +42,10 @@ Use vercel deploy --prod --skip-domain, check the staged deployment, then promot
 
 ## Features and security
 
+To choose the visible area of a cropped photo, edit its recipe version and select **Adjust framing** below the photo. Drag the preview or use the horizontal and vertical sliders, choose **Use this framing**, then save the recipe version. Each version keeps its own framing, which is used in recipe cards and photo previews without changing the original image.
+
+Open Settings by selecting the account control at the bottom of the sidebar. On phones, use the Account control beside Recipes and Notebook.
+
 Recipes include ordered ingredients/directions, version creation and editing, best versions, status/tag filtering, side-by-side version comparisons, and private photos. Notebook notes support editing and tags. Export individual recipes as text/PDF and the collection as JSON; JSON contains photo references rather than image binaries.
 
 Web sessions use HttpOnly cookies. Mobile sessions and pending OAuth verifiers use secure device storage; native HTTP calls keep credentials out of URLs. Google returns through the existing one-use, PKCE-bound handoff. Photo uploads support camera and gallery, up to 10 photos per version and 4 MB per JPEG/PNG/WebP. Unsaved uploads are cleaned up when possible.

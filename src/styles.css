@@ -334,7 +334,7 @@ form {
 .workspace-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   border-bottom: 1px solid var(--border);
   padding-bottom: 17px;
   font-size: 9px;
@@ -912,3 +912,110 @@ legend {
     padding: 8px;
   }
 }
+
+.sidebar nav {
+  margin-top: 42px;
+}
+.account-control {
+  margin-top: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.account-control.active {
+  background: #dfe6d3;
+}
+.account-details {
+  min-width: 0;
+  font-size: 12px;
+}
+.account-details strong,
+.account-details small {
+  display: block;
+}
+.account-details small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.account-mobile-label {
+  display: none;
+}
+.photo-editor-item {
+  width: 150px;
+}
+.photo-editor-item .photo {
+  margin-bottom: 6px;
+}
+.adjust-photo {
+  width: 100%;
+  padding: 6px;
+  font-size: 12px;
+}
+.crop-stage {
+  width: 100%;
+  max-width: 540px;
+  aspect-ratio: 1.8;
+  background: #e8eadf;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  margin: 20px auto;
+}
+.crop-stage:active {
+  cursor: grabbing;
+}
+.crop-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+input[type="range"] {
+  accent-color: var(--green);
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .sidebar {
+    flex-direction: row;
+    align-items: center;
+  }
+  .sidebar nav {
+    flex: 1;
+    margin-top: 0;
+  }
+  .account-control {
+    flex-direction: column;
+    flex: 0 0 78px;
+    width: auto;
+    gap: 3px;
+    margin: 0;
+    padding: 8px;
+    text-align: center;
+  }
+  .account-details {
+    display: none;
+  }
+  .account-mobile-label {
+    display: block;
+    font-size: 11px;
+  }
+  .account-control .user-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+  .photo-editor-item {
+    width: 125px;
+  }
+}
+
+.recipe-cover { height:auto; aspect-ratio:1.8; }

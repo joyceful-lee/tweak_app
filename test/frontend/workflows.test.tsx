@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from "@testing-library/react";
+import App from "../../src/App";
 import userEvent from "@testing-library/user-event";
 import { RecipeEditor } from "../../src/components/RecipeEditor";
 import { Notebook } from "../../src/components/Notebook";
@@ -13,6 +20,14 @@ vi.mock("../../src/api", () => ({
   photoSource: async (id: string) => `/api/photos/${id}`,
   uploadPhoto: vi.fn(),
   googleSignIn: vi.fn(),
+  currentUser: async () => ({
+    id: "user",
+    email: "cook@example.invalid",
+    emailVerified: true,
+  }),
+  initialize: async () => () => {},
+  sessionListener: () => () => {},
+  signOut: vi.fn(),
 }));
 const version: Version = {
   id: "version-1",
@@ -39,6 +54,71 @@ beforeEach(() => {
   vi.mocked(api).mockReset().mockResolvedValue({});
 });
 describe("recipe migration workflows", () => {
+  it('closing the framing dialog does not submit or change the recipe',async()=>{
+    const user=userEvent.setup();render(<RecipeEditor dish={dish} version={version} onSaved={async()=>{}} onClose={()=>{}}/>);
+    await user.click(screen.getByRole('button',{name:'Adjust framing'}));
+    const framing=screen.getByRole('dialog',{name:'Adjust photo framing'});
+    await user.click(within(framing).getByRole('button',{name:'Close dialog'}));
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog',{name:'Edit version 2'})).toBeTruthy();
+  });
+  it("saves adjusted photo framing with the version without modifying its original photo reference", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecipeEditor
+        dish={dish}
+        version={version}
+        onSaved={async () => {}}
+        onClose={() => {}}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Adjust framing" }));
+    fireEvent.change(
+      screen.getByRole("slider", { name: "Vertical position" }),
+      { target: { value: "80" } },
+    );
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("button", {
+            name: "Use this framing",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
+    await user.click(screen.getByRole("button", { name: "Use this framing" }));
+    await user.click(screen.getByRole("button", { name: "Save recipe" }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "versions/version-1",
+        "PATCH",
+        expect.objectContaining({
+          photo_paths: ["photo-1"],
+          photo_positions: { "photo-1": { x: 50, y: 80 } },
+        }),
+      ),
+    );
+    expect(version.photo_positions).toBeUndefined();
+  });
+  it("opens settings from the account control without adding it to the main navigation", async () => {
+    vi.mocked(api).mockImplementation(async (path) =>
+      path === "account" ? { restoreAvailable: false, restored: true } : [],
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    const navigation = await screen.findByRole("navigation", {
+      name: "Main navigation",
+    });
+    expect(
+      within(navigation).queryByRole("button", { name: "Settings" }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Open account settings" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Settings", level: 1 }),
+    ).toBeTruthy();
+  });
   it("creates a new version with reordered ingredients and existing photo references without mutating its base", async () => {
     const user = userEvent.setup(),
       saved = vi.fn().mockResolvedValue(undefined),

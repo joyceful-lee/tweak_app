@@ -14,8 +14,21 @@ export function strings(value, max = 200) {
 export function versionBody(body) {
   const ingredients = strings(body.ingredients).filter(Boolean), directions = strings(body.directions).filter(Boolean);
   if (!ingredients.length || !directions.length) throw new ApiError(400, 'Ingredients and directions cannot be empty.');
+  const photo_paths = strings(body.photo_paths ?? [], 10).map(uuid);
   return { ingredients, directions, notes: text(body.notes ?? ''), tags: strings(body.tags ?? []),
-    photo_paths: strings(body.photo_paths ?? [], 10).map(uuid) };
+    photo_paths, photo_positions: photoPositions(body.photo_positions, photo_paths) };
+}
+export function photoPositions(value, paths) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 10) throw new ApiError(400, 'Invalid photo positions.');
+  return Object.fromEntries(Object.entries(value).map(([key, position]) => {
+    const id = uuid(key);
+    if (!paths.includes(id) || !position || typeof position !== 'object' ||
+        ![position.x, position.y].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100)) {
+      throw new ApiError(400, 'Photo positions must refer to this version’s photos and stay between 0 and 100.');
+    }
+    return [id, {x:position.x, y:position.y}];
+  }));
 }
 export function status(value) {
   if (!['finalized','in_testing','abandoned','finished','in_progress'].includes(value)) throw new ApiError(400, 'Invalid recipe status.');

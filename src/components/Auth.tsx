@@ -35,7 +35,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         );
         await onSignedIn();
         setNotice(
-          "Account created. If verification is required, choose Verify email with a code.",
+          "Your account has been created. If you need to verify your email, choose “Verify email with a code.”",
         );
       } else if (mode === "reset") {
         await api("auth/email-otp/reset-password", "POST", {
@@ -44,14 +44,14 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           password,
         });
         change("login");
-        setNotice("Password reset. Sign in with your new password.");
+        setNotice("You can now sign in with your new password.");
       } else {
         await api("auth/email-otp/verify-email", "POST", {
           email: email.trim(),
           otp: code.trim(),
         });
         await onSignedIn();
-        setNotice("Email verified. You can now sign in.");
+        setNotice("Your email is verified, and you can now sign in.");
       }
     } catch (e) {
       setError(errorMessage(e));
@@ -68,7 +68,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         type: mode === "reset" ? "forget-password" : "email-verification",
       });
       setNotice(
-        "If a new Tweak account exists for that email, a code has been sent. Check spam too. Create a new login first if you used the old app.",
+        "If a new Tweak account exists for that email, you will receive a code in your inbox or spam folder. If you used the old app, create a new account first.",
       );
     } catch (e) {
       setError(errorMessage(e));
@@ -80,23 +80,21 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
     <main className="auth-page">
       <div className="auth-brand">
         <span className="wordmark">Tweak</span>
-        <p>Your recipes, with room to grow.</p>
       </div>
       <section className="auth-card">
-        <span className="eyebrow">YOUR KITCHEN NOTEBOOK</span>
         <h1>
           {mode === "signup"
-            ? "Start something delicious"
+            ? "Create an account"
             : mode === "reset"
               ? "Reset your password"
               : mode === "verify"
                 ? "Verify your email"
-                : "Welcome back"}
+                : "Sign in"}
         </h1>
         <p className="muted">
           {mode === "login" || mode === "signup"
-            ? "Returning from the old app? Create a new login with your previous email, then restore your recipes in Settings."
-            : "Codes work after you create a new Tweak account. Your previous Supabase login was not transferred."}
+            ? "If you used Tweak before the update, create an account with the same email address and restore your recipes from your account settings."
+            : "If you used Tweak before the update, create a new account before requesting an email code because your previous login was not transferred."}
         </p>
         <form onSubmit={submit}>
           <label>
@@ -190,7 +188,6 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           )}
         </div>
       </section>
-      <p className="auth-footer">A little tweak makes it yours.</p>
     </main>
   );
 }

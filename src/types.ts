@@ -4,6 +4,7 @@ export interface User {
   emailVerified: boolean;
 }
 export interface Version {
+  photo_positions?: PhotoPositions;
   id: string;
   dish_id: string;
   version_number: number;
@@ -39,6 +40,7 @@ export interface Account {
   restored: boolean;
 }
 export interface RecipeBody {
+  photo_positions?: PhotoPositions;
   name?: string;
   description?: string;
   status?: string;
@@ -49,6 +51,11 @@ export interface RecipeBody {
   photo_paths: string[];
   base_version_id?: string;
 }
+export interface PhotoPosition {
+  x: number;
+  y: number;
+}
+export type PhotoPositions = Record<string, PhotoPosition>;
 export const statusNames: Record<string, string> = {
   in_testing: "In testing",
   finalized: "Finalized",
